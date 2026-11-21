@@ -12,3 +12,6 @@ linux-*/
 
 # 冷存档例外：这些 tar.gz 是唯一来源，必须进 git
 !archive/**/*.tar.gz
+
+# 超大厂商内核 bundle 只留本地冷备（196MB），不进 git；校验和文本入库
+archive/upstream-src/local/*.bundle

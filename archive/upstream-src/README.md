@@ -6,6 +6,9 @@
 |---|---|---|
 | `mu300-linux.bundle` | 56 MB | `dikeckaan/mu300-linux` 全历史（132 个引用，HEAD `833616a6`）——内核源码、`upstream/patches/`、`upstream/modules/`、构建脚本 |
 | `mu300-audio.bundle` | 1.3 MB | `kai-wu-cortex/mu300-audio` 全历史（22 个引用，HEAD `53cbe6a`）——音频驱动源码与 `kernel/build.sh`、`kernel/mainline/` 构建逻辑 |
+| `local/enceka-5.4-kernel.bundle` | 196 MB（**本地冷备，不进 git**） | `Enceka/android_kernel_zte_ums9620_mifi_u30air` 的 `main`/`u30air`，HEAD `b50db5b6`（5.4.254-gb50db5b6224c 那套厂商内核）；校验和见 `local/SHA256SUMS.enceka-5.4-kernel`（`cffb95bf…04ec695`） |
+
+> 5.4 厂商内核仓库是私有大仓，bundle 196MB 不入库，只留在本机 `local/` 目录；`.gitignore` 已排除 `local/*.bundle`，仅校验和文本进 git。本机硬盘损坏这份就丢，需要异地副本时另行备份。
 
 ## 怎么用
 

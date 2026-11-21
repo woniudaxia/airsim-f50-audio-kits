@@ -41,6 +41,20 @@ struct module size must match the kernel's built struct module size at run time
 | 装上去静默不工作 | 两版内核的模块混用 | 检查 `KERNEL` 里的 `KREL` 和 `CONFIG` 是否就是设备那份 |
 | `struct module size must match` 仍然报 | 配置不一致（最常见） | 重新 `zcat /proc/config.gz` 导出，比对 sha256 |
 
+## 源码 / 固件归档分层
+
+不是所有物料都往 git 里塞，按"上游会不会删、能不能复现"分三层：
+
+| 层 | 物料 | 归档方式 |
+|---|---|---|
+| 私有 / 易失源（删了就没） | `mu300-linux`、`mu300-audio` 源码；mu300-linux 发布内核包；`agdsp.bin`；5.4 厂商内核 | 进 `archive/` 冷存档：小体积进 git，超大 bundle（5.4 内核 196MB）留 `archive/upstream-src/local/` 本地冷备，校验和文本入库 |
+| 公共稳定源（可复现） | kernel.org 主线 `linux-<KREL>.tar.xz`（含 7.3.1） | **不进 git**；`kits.lock` 锁源码包 sha256，`build-kit.sh` 按 `cdn.kernel.org` 地址拉取并比对 sha，对不上直接失败 |
+| 设备现有态 | 现成 `.ko`、配置、当前 agent/bridge 二进制 | 主仓库 `parts/audio/payload/<KREL>/` 与 `thirdparty/`；刷机丢了按归档装回 |
+
+- 7.3.1 主线源码包约 162MB，来自 kernel.org 公共镜像、不会被个人删库，`kits.lock` 已钉 `fa595aad…`，需要编 kit 时由脚本下载校验即可，不重复占 git 体积。
+- 5.4 厂商内核是私有大仓，bundle 只留本机；要异地容灾得另拷一份到别的盘或远端（见主仓库备份策略）。
+- DSP profiles 的 vendor XML 缺口见 `docs/dsp-profiles-gap.md`。
+
 ## 与插件侧的对接
 
 插件（`airsim-f50-openwrt`）的音频可选件按 `KREL` 分目录放：

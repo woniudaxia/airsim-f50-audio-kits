@@ -9,8 +9,10 @@
 | `6.18.60/airsim-audio-6.18.60.tar.gz` | 设备上跑通过的那套：25 个音频 `.ko` + `KERNEL` 元数据 + 两个补丁 + ABI 报告 + 工具清单 | 刷机丢了音频，直接解包装回；也是核对新编产物的对照基准 |
 | `6.18.60/SHA256SUMS` | 上面各包的 sha256 | 校验 |
 | `6.18.60/upstream/mu300-kernel-6.18.tar.gz` | 上游 `mu300-linux` 发布 **v2026.11.02.1** 的 6.18 内核原包（53 MB）：`Image`、`ramdisk-generic.lz4`、`kernel.config`、`kernel.release=6.18.60`、整棵 `modules/`（2956 个 `.ko`） | 上游换基线/删 release 后，本地这份就是唯一可复现的来源；编外置模块时的 `Module.symvers` 基准也从这里取 |
+| `firmware/agdsp.bin` | DSP 主固件（6,291,456 字节，sha256 `378ceea7…2828b937`），取自上游 `dikeckaan/mu300-audio-firmware` v1.0，commit `8a3fbd2`；`firmware/PROVENANCE` 记出处与许可状态 | DSP 核跑的程序，与内核 vermagic 无关；上游删库后本地这份是唯一副本。**上游未提供再分发许可，仅供本设备自建成/备份使用** |
+| `upstream-src/local/enceka-5.4-kernel.bundle` | 5.4 厂商内核源码 bundle（196MB，**本地冷备不进 git**），锚点 `b50db5b6`；校验和与用法见 `upstream-src/README.md` | 给 5.4 重编模块时取源码；私有大仓，本机单点 |
 
-仓库没有 Release 写权限（PAT 403），所以大包也直接进 git，克隆大概 55 MB，换来的是"上游删了我也还在"。
+仓库没有 Release 写权限（PAT 403），所以小体积大包直接进 git；196MB 的 5.4 厂商内核 bundle 太大，只留本机 `local/` 不入库。
 
 ## 用法
 

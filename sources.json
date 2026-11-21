@@ -3,7 +3,13 @@
   "kernel": {
     "repository": "https://github.com/Enceka/android_kernel_zte_ums9620_mifi_u30air",
     "commit": "b50db5b6224c11db42a246e8fcdaad1e1d59f478",
-    "对应": "设备上的 5.4.254-gb50db5b6224c 那套"
+    "对应": "设备上的 5.4.254-gb50db5b6224c 那套",
+    "local_bundle": {
+      "path": "archive/upstream-src/local/enceka-5.4-kernel.bundle",
+      "refs": ["main", "u30air"],
+      "sha256": "cffb95bf88dd4cc4527f1a3e3bf9c2de44a55ec1c0afdfcdd8ac4774004ec695",
+      "note": "196MB 本地冷备，不进 git；bundle verify 完整历史，锚点即上面 commit"
+    }
   },
   "audio": {
     "repository": "https://github.com/kai-wu-cortex/mu300-audio",

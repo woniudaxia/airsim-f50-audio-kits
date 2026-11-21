@@ -1,0 +1,6 @@
+upstream=https://github.com/dikeckaan/mu300-audio-firmware.git
+commit=8a3fbd2cd0556796d0ffef5be05b4c21a743f868
+sha256=378ceea78dbf013e10625e71efd6fab487d727e371884ae8daf078da2828b937
+license=not-specified-by-upstream
+source=upstream-release-v1.0
+note=DSP 主固件，与内核 vermagic 无关；未提供再分发许可，仅供本设备自建成/备份使用
