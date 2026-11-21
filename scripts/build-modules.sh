@@ -39,6 +39,7 @@ grep -qx "CONFIG=$CONFIG_SHA" "$KIT/KIT" || die "$KIT 的 config 与 kits.lock �
 for need in ext/sprd_modem/kinclude ext/sprd_modem/Module.symvers ext/sound/soc ext/sound/core ext/sound/drivers ext/dma/virt-dma.c; do
 	[ -e "$KIT/$need" ] || die "kit 缺 $need（回看 scripts/build-kit.sh 的 ext 组装段）"
 done
+[ -f "$TOP/local/sound-core/Kbuild" ] || die "缺 local/sound-core/Kbuild（ALSA 基础层编排）"
 
 if [ -z "$AUDIO" ]; then
 	AUDIO=$OUT_ROOT/work-$KREL/mu300-audio
@@ -50,7 +51,7 @@ fi
 
 B=$KIT/build
 mb=$OUT_ROOT/mod-build-$KREL
-rm -rf "$mb"; mkdir -p "$mb/sprd_modem" "$mb/wcn_bsp" "$mb/sound" "$mb/audio_reserve"
+rm -rf "$mb"; mkdir -p "$mb/sprd_modem" "$mb/wcn_bsp" "$mb/sound" "$mb/sound-core" "$mb/audio_reserve"
 cp -r "$AUDIO/kernel/mainline/sprd_audio" "$mb/sprd_audio"
 cp -r "$KIT/ext/sprd_modem/kinclude" "$mb/sprd_modem/kinclude"
 cp "$KIT/ext/sprd_modem/Module.symvers" "$mb/sprd_modem/Module.symvers" 2>/dev/null || true
@@ -69,19 +70,39 @@ cp -r "$AUDIO/kernel/mainline/sound/." "$mb/sound/"
 cp -r "$KIT/ext/sound/." "$mb/sound/" 2>/dev/null || true
 cp -r "$AUDIO/kernel/common/audio_reserve/." "$mb/audio_reserve/"
 
+# ALSA 基础层（core/pcm/timer/hrtimer/hwdep）：源文件取 kit 内核树 sound/core，
+# Kbuild 用本仓 local/ 那份（上游 sound/Kbuild 只编 soc/compress/aloop/dummy，不覆盖这里）。
+mkdir -p "$mb/sound-core/core"
+CORE_SRC="sound init memory control misc device info vmaster ctljack jack timer hrtimer \
+pcm pcm_native pcm_lib pcm_misc pcm_memory memalloc pcm_timer hwdep"
+for f in $CORE_SRC; do
+	cp "$KIT/ext/sound/core/$f.c" "$mb/sound-core/core/" || die "kit 缺 ext/sound/core/$f.c"
+done
+cp "$KIT/ext/sound/core/"*.h "$mb/sound-core/core/" 2>/dev/null || true
+cp "$TOP/local/sound-core/Kbuild" "$mb/sound-core/Kbuild"
+
 log=$OUT_ROOT/build-modules-$KREL.log
 : > "$log"
+
+# 轮 A：ALSA 基础层先编，出自己的 Module.symvers（snd/timer/hrtimer/pcm/hwdep 互认在同批内解决）。
+make -C "$B" ARCH=arm64 M="$mb/sound-core" -j"$JOBS" modules >>"$log" 2>&1 \
+	|| { tail -n 30 "$log"; die "sound-core 编不过，日志 $log"; }
+CORE_SYMS="$mb/sound-core/Module.symvers"
+
+# 轮 B：soc 层 + 预留模块。soc-core/compress 引用基础层符号，带上 core 符号表再编。
 for d in sound audio_reserve; do
-	make -C "$B" ARCH=arm64 M="$mb/$d" -j"$JOBS" modules >>"$log" 2>&1 \
+	make -C "$B" ARCH=arm64 M="$mb/$d" KBUILD_EXTRA_SYMBOLS="$CORE_SYMS" -j"$JOBS" modules >>"$log" 2>&1 \
 		|| { tail -n 30 "$log"; die "$d 编不过，日志 $log"; }
 done
-SYMS="$mb/sprd_modem/Module.symvers $mb/sound/Module.symvers"
+
+# 轮 C：展锐驱动，符号链 = sprd_modem + 基础层 + soc 层。
+SYMS="$mb/sprd_modem/Module.symvers $CORE_SYMS $mb/sound/Module.symvers"
 make -C "$B" ARCH=arm64 M="$mb/sprd_audio" KBUILD_EXTRA_SYMBOLS="$SYMS" -j"$JOBS" modules >>"$log" 2>&1 \
 	|| { tail -n 30 "$log"; die "sprd_audio 编不过，日志 $log"; }
 
 OUT=$OUT_ROOT/modules-$KREL
 rm -rf "$OUT"; mkdir -p "$OUT"
-for ko in $(find "$mb/sprd_audio" "$mb/sound" "$mb/audio_reserve" -name '*.ko'); do
+for ko in $(find "$mb/sprd_audio" "$mb/sound" "$mb/sound-core" "$mb/audio_reserve" -name '*.ko'); do
 	# 和发行版一致：去 DWARF，留 .BTF
 	strip --strip-debug -o "$OUT/${ko##*/}" "$ko" 2>/dev/null || cp "$ko" "$OUT/"
 done

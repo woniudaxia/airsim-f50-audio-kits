@@ -1,0 +1,8 @@
+# ALSA 基础层（core / pcm / timer / hrtimer / hwdep），只给 CONFIG_SOUND=n 的内核档外挂编出。
+# SND=y 的档（6.18.60 / 7.3.1）这些由内核固件自带，不在配件包里，check.sh 不核本清单。
+# 加载依赖顺序：snd → snd-timer / snd-hrtimer → snd-pcm → snd-hwdep。
+snd
+snd-timer
+snd-hrtimer
+snd-pcm
+snd-hwdep

@@ -1,0 +1,33 @@
+# ALSA 基础层（core / pcm / timer / hrtimer / hwdep）外挂模块。
+#
+# 背景：6.18.54 内核 CONFIG_SOUND=n，不带任何 snd 代码；现有配件包只编 SoC 层与展锐
+# 驱动，缺这一层会在 modpost / 加载时撞 snd_pcm_new、snd_card_register、snd_ctl_add 等
+# undefined。本目录把主线 ALSA 的基础层也编成外挂 .ko，按 core→timer/hrtimer→pcm→hwdep
+# 的依赖顺序，由 build-modules.sh 第一轮先编，再喂符号给 soc 层与展锐驱动。
+#
+# 对象清单照主线 sound/core/Makefile（linux-6.18.y），按 6.18.60 真机可用 config 裁剪：
+#   不带 OSSEMUL / ELD / IEC958 / ISA_DMA_API / COMPAT / SEQ / RAWMIDI / UMP。
+# 源文件由 build-modules.sh 从 kit 的 ext/sound/core/ 拷到本目录 core/ 下。
+
+ccflags-y += -DCONFIG_SND=1
+ccflags-y += -DCONFIG_SND_PROC_FS=1
+ccflags-y += -DCONFIG_SND_VMASTER=1
+ccflags-y += -DCONFIG_SND_JACK=1
+ccflags-y += -DCONFIG_SND_PCM_TIMER=1
+ccflags-y += -DCONFIG_SND_SUPPORT_OLD_API=1
+ccflags-y += -DCONFIG_SND_DYNAMIC_MINORS=1
+ccflags-y += -DCONFIG_SND_MAX_CARDS=32
+
+snd-y := core/sound.o core/init.o core/memory.o core/control.o core/misc.o \
+         core/device.o core/info.o core/vmaster.o core/ctljack.o core/jack.o
+
+snd-timer-y   := core/timer.o
+snd-hrtimer-y := core/hrtimer.o
+snd-pcm-y     := core/pcm.o core/pcm_native.o core/pcm_lib.o core/pcm_misc.o \
+                 core/pcm_memory.o core/memalloc.o core/pcm_timer.o
+snd-hwdep-y   := core/hwdep.o
+
+CFLAGS_pcm_lib.o := -I$(src)
+CFLAGS_pcm_native.o := -I$(src)
+
+obj-m += snd.o snd-timer.o snd-hrtimer.o snd-pcm.o snd-hwdep.o
