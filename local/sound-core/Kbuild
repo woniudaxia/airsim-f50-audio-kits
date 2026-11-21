@@ -18,6 +18,12 @@ ccflags-y += -DCONFIG_SND_SUPPORT_OLD_API=1
 ccflags-y += -DCONFIG_SND_DYNAMIC_MINORS=1
 ccflags-y += -DCONFIG_SND_MAX_CARDS=32
 
+# soundcore：顶层 sound/sound_core.c，提供 struct class sound_class（EXPORT_SYMBOL）。
+# 属 CONFIG_SOUND 层，ALSA core 的 init.c/device.c 都引用它；6.18.54 内核 CONFIG_SOUND=n
+# 没编这层，外挂 ALSA core 时必须先把它编出来最先加载，否则 modpost 报 sound_class undefined。
+# 后段 OSS chrdev 兼容包在 CONFIG_SOUND_OSS_CORE 里，本档不开，整段被 ifdef 排除。
+soundcore-y := core/sound_core.o
+
 snd-y := core/sound.o core/init.o core/memory.o core/control.o core/misc.o \
          core/device.o core/info.o core/vmaster.o core/ctljack.o core/jack.o
 
@@ -30,4 +36,4 @@ snd-hwdep-y   := core/hwdep.o
 CFLAGS_pcm_lib.o := -I$(src)
 CFLAGS_pcm_native.o := -I$(src)
 
-obj-m += snd.o snd-timer.o snd-hrtimer.o snd-pcm.o snd-hwdep.o
+obj-m += soundcore.o snd.o snd-timer.o snd-hrtimer.o snd-pcm.o snd-hwdep.o

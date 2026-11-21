@@ -40,6 +40,7 @@ for need in ext/sprd_modem/kinclude ext/sprd_modem/Module.symvers ext/sound/soc 
 	[ -e "$KIT/$need" ] || die "kit 缺 $need（回看 scripts/build-kit.sh 的 ext 组装段）"
 done
 [ -f "$TOP/local/sound-core/Kbuild" ] || die "缺 local/sound-core/Kbuild（ALSA 基础层编排）"
+[ -f "$KIT/build/sound/sound_core.c" ] || die "kit 缺 build/sound/sound_core.c（soundcore 层）"
 
 if [ -z "$AUDIO" ]; then
 	AUDIO=$OUT_ROOT/work-$KREL/mu300-audio
@@ -79,6 +80,10 @@ for f in $CORE_SRC; do
 	cp "$KIT/ext/sound/core/$f.c" "$mb/sound-core/core/" || die "kit 缺 ext/sound/core/$f.c"
 done
 cp "$KIT/ext/sound/core/"*.h "$mb/sound-core/core/" 2>/dev/null || true
+# soundcore 是顶层 sound/sound_core.c（不在 core/ 子目录），从内核树单独拷；
+# 它导出 sound_class，ALSA core 引用，必须最先编、最先加载。
+cp "$KIT/build/sound/sound_core.c" "$mb/sound-core/core/sound_core.c" \
+	|| die "kit 缺 build/sound/sound_core.c"
 cp "$TOP/local/sound-core/Kbuild" "$mb/sound-core/Kbuild"
 
 log=$OUT_ROOT/build-modules-$KREL.log
