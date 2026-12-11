@@ -89,10 +89,18 @@ cp "$TOP/local/sound-core/Kbuild" "$mb/sound-core/Kbuild"
 log=$OUT_ROOT/build-modules-$KREL.log
 : > "$log"
 
-# 轮 A：ALSA 基础层先编，出自己的 Module.symvers（snd/timer/hrtimer/pcm/hwdep 互认在同批内解决）。
-make -C "$B" ARCH=arm64 M="$mb/sound-core" -j"$JOBS" modules >>"$log" 2>&1 \
-	|| { tail -n 30 "$log"; die "sound-core 编不过，日志 $log"; }
-CORE_SYMS="$mb/sound-core/Module.symvers"
+# 轮 A：ALSA 基础层（soundcore/snd/snd-pcm/snd-hwdep）只在 CONFIG_SOUND=n 的内核档外挂编
+# （如 6.18.54）。CONFIG_SOUND=y（6.18.67 / 7.3.1）这些符号已由 vmlinux/内核自带，外挂编会撞
+# modpost 的「exported twice」；此时内核构建树自带的 Module.symvers 已含这些导出，直接用。
+CFG=$TOP/config/$KREL.config
+if [ -f "$CFG" ] && grep -q '^CONFIG_SOUND=y' "$CFG"; then
+	CORE_SYMS=""
+	echo "== CONFIG_SOUND=y：跳过 ALSA 基础层外挂编（内核自带）"
+else
+	make -C "$B" ARCH=arm64 M="$mb/sound-core" -j"$JOBS" modules >>"$log" 2>&1 \
+		|| { tail -n 30 "$log"; die "sound-core 编不过，日志 $log"; }
+	CORE_SYMS="$mb/sound-core/Module.symvers"
+fi
 
 # 轮 B：soc 层 + 预留模块。soc-core/compress 引用基础层符号，带上 core 符号表再编。
 for d in sound audio_reserve; do
@@ -100,8 +108,8 @@ for d in sound audio_reserve; do
 		|| { tail -n 30 "$log"; die "$d 编不过，日志 $log"; }
 done
 
-# 轮 C：展锐驱动，符号链 = sprd_modem + 基础层 + soc 层。
-SYMS="$mb/sprd_modem/Module.symvers $CORE_SYMS $mb/sound/Module.symvers"
+# 轮 C：展锐驱动，符号链 = sprd_modem + [基础层] + soc 层。
+SYMS="$mb/sprd_modem/Module.symvers${CORE_SYMS:+ $CORE_SYMS} $mb/sound/Module.symvers"
 make -C "$B" ARCH=arm64 M="$mb/sprd_audio" KBUILD_EXTRA_SYMBOLS="$SYMS" -j"$JOBS" modules >>"$log" 2>&1 \
 	|| { tail -n 30 "$log"; die "sprd_audio 编不过，日志 $log"; }
 
